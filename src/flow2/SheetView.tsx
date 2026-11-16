@@ -18,9 +18,12 @@ import {
   linkCells,
   removeRef,
   rootsOf,
+  FLOW_HIGHLIGHTS,
+  setHighlight,
   setMark,
   unlinkCell,
   type FlowCell,
+  type FlowHighlight,
   type FlowMark,
   type FlowRef,
   type FlowSheetData,
@@ -33,6 +36,7 @@ import { type Peer } from './flowHooks';
 import { WindowBar } from './WindowBar';
 import { Cell } from './Cell';
 import { RefPicker } from './RefPicker';
+import { MARK_KEY } from './FlowDock';
 
 // One sheet: its columns, cells, link lines, box-select, link mode and the keys inside a cell. Interaction design
 // adapted from Flowist (by Elli, used with permission); the code is this app's own.
@@ -52,6 +56,8 @@ export interface DockFlags {
   canMark: boolean;
   /** The mark on the cell you are in (or on all the cells picked), if they share one. */
   mark: FlowMark | null;
+  /** The highlight color they share, if any. */
+  highlight: FlowHighlight | null;
 }
 export interface DockApi {
   link: () => void;
@@ -60,6 +66,7 @@ export interface DockApi {
   ungroup: () => void;
   ref: (k: 'x' | 'e') => void;
   mark: (m: FlowMark) => void;
+  highlight: (h: FlowHighlight | null) => void;
 }
 export type Dock = { sheetId: string; api: DockApi; flags: DockFlags };
 
@@ -251,6 +258,21 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
       undo.redo();
       return;
     }
+    // Marks and highlight (the toolbar shows these keys when you hover a tool).
+    if (mod && e.shiftKey) {
+      const markFor = (Object.keys(MARK_KEY) as FlowMark[]).find((m) => MARK_KEY[m].toLowerCase() === key.toLowerCase());
+      if (markFor) {
+        e.preventDefault();
+        latest.current.mark(markFor);
+        return;
+      }
+      if (key.toLowerCase() === 'h') {
+        e.preventDefault();
+        const now = c.hl ? FLOW_HIGHLIGHTS.indexOf(c.hl) : -1;
+        latest.current.highlight(FLOW_HIGHLIGHTS[now + 1] ?? null);
+        return;
+      }
+    }
     if (mod && e.shiftKey && key.toLowerCase() === 'l') {
       e.preventDefault();
       toggleLinking(c.id);
@@ -288,7 +310,7 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
       e.preventDefault();
       const next = colList(c.col).find((k) => top(k) > top(c) + 0.5);
       if (next) focusCell(next.id, 'start');
-      else focusCell(c.parent === null ? createRoot(doc, sheet.id, c.col, c.id) : createSibling(doc, sheet.id, c.id), 'start');
+      else focusCell(c.parent === null ? createRoot(doc, sheet.id, c.col, c.id) : createSibling(doc, sheet.id, c.id, true), 'start');
       return;
     }
     if (key === 'Tab') {
@@ -299,7 +321,8 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
       }
       const kids = childrenOf(cells, c.id);
       if (kids.length) focusCell(kids[0].id, 'start');
-      else focusCell(createChild(doc, sheet.id, c.id, null, sheet.columns.length), 'start');
+      // (New cells sit beside the argument without a link line: links are made on purpose, with Link.)
+      else focusCell(createChild(doc, sheet.id, c.id, null, sheet.columns.length, '', true), 'start');
       return;
     }
     if (key === 'Backspace' && el.value === '' && childrenOf(cells, c.id).length === 0) {
@@ -441,7 +464,7 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
       // A blank spot beside an argument, in the column just after it: start an answer there.
       const band = layout.bands.find((b) => y0 >= b.top && y0 <= b.top + b.height);
       const root = band ? byId.get(band.rootId) : undefined;
-      if (root && col === root.col + 1) focusCell(createChild(doc, sheet.id, root.id, childrenOf(cells, root.id).at(-1)?.id ?? null, sheet.columns.length), 'start');
+      if (root && col === root.col + 1) focusCell(createChild(doc, sheet.id, root.id, childrenOf(cells, root.id).at(-1)?.id ?? null, sheet.columns.length, '', true), 'start');
     };
     // Leaving the window mid-drag (Alt+Tab) ends the box without adding a cell.
     const cancel = () => {
@@ -467,7 +490,7 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
 
   // ---------- Threads and the + buttons ----------
   const paths: ConnectorPath[] = cells
-    .filter((c) => c.parent && byId.has(c.parent) && layout.tops.has(c.id) && layout.tops.has(c.parent) && !mini[c.col - 1] && !mini[byId.get(c.parent)!.col - 1])
+    .filter((c) => c.parent && !c.loose && byId.has(c.parent) && layout.tops.has(c.id) && layout.tops.has(c.parent) && !mini[c.col - 1] && !mini[byId.get(c.parent)!.col - 1])
     .sort((a, b) => top(a) - top(b))
     .map((c) => connectorPath(routeBetween(`${c.parent}:${c.id}`, rectOf(byId.get(c.parent!)!), rectOf(c), c.parent!, c.id)));
   const crossings = useMemo(() => connectorCrossings(paths, crossingShadowExtent(CROSSING_SHADOW_DEFAULTS)), [paths.map((p) => p.d).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -494,15 +517,17 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
   const targets = picked.length ? picked.filter((id) => byId.has(id)) : focused ? [focused.id] : [];
   const targetCells = targets.map((id) => byId.get(id)!);
   const sharedMark = targetCells.length && targetCells.every((c) => c.mark === targetCells[0].mark) ? targetCells[0].mark : null;
+  const sharedHl = targetCells.length && targetCells.every((c) => c.hl === targetCells[0].hl) ? targetCells[0].hl : null;
   const flags: DockFlags = {
     linking: !!linking,
     canLink: targetCells.some((c) => c.col >= 2),
-    canUnlink: !!focused?.parent,
+    canUnlink: !!focused?.parent && !focused.loose,
     canGroup: picked.length >= 2,
     canUngroup: !!focused?.group && grouped.has(focused.group),
     canRef: !!focused,
     canMark: targetCells.length > 0,
     mark: sharedMark,
+    highlight: sharedHl,
   };
   const latest = useRef<DockApi>(null as unknown as DockApi);
   latest.current = {
@@ -512,9 +537,10 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
     ungroup: () => ungroup(focused),
     ref: (k) => focused && setPicker({ cellId: focused.id, kind: k }),
     mark: (m) => setMark(doc, sheet.id, targets, sharedMark === m ? null : m),
+    highlight: (h) => setHighlight(doc, sheet.id, targets, h),
   };
   const api = useMemo<DockApi>(
-    () => ({ link: () => latest.current.link(), unlink: () => latest.current.unlink(), group: () => latest.current.group(), ungroup: () => latest.current.ungroup(), ref: (k) => latest.current.ref(k), mark: (m) => latest.current.mark(m) }),
+    () => ({ link: () => latest.current.link(), unlink: () => latest.current.unlink(), group: () => latest.current.group(), ungroup: () => latest.current.ungroup(), ref: (k) => latest.current.ref(k), mark: (m) => latest.current.mark(m), highlight: (h) => latest.current.highlight(h) }),
     [],
   );
   const flagsKey = JSON.stringify(flags);
@@ -603,7 +629,7 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
               hidden={mini[c.col - 1]}
               y={top(c)}
               side={sideOf(c.col)}
-              label={`${SPEECH_INFO[sheet.columns[c.col - 1]].name}${c.parent && byId.get(c.parent)?.text.trim() ? `, answers: ${byId.get(c.parent)!.text.trim().slice(0, 60)}` : ''}`}
+              label={`${SPEECH_INFO[sheet.columns[c.col - 1]].name}${c.parent && !c.loose && byId.get(c.parent)?.text.trim() ? `, answers: ${byId.get(c.parent)!.text.trim().slice(0, 60)}` : ''}`}
               measured={heights.has(c.id)}
               lit={lit.has(c.id)}
               picked={picked.includes(c.id)}
@@ -618,6 +644,7 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
               onHeight={onHeight}
               docId={docId}
               mark={c.mark}
+              hl={c.hl}
               peers={peers.get(c.id) ?? []}
               onFocus={() => {
                 setFocusId(c.id);
@@ -641,7 +668,7 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
               onMouseDown={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                focusCell(createSibling(doc, sheet.id, k.id), 'start');
+                focusCell(createSibling(doc, sheet.id, k.id, true), 'start');
               }}
             />
           ))}
@@ -653,15 +680,15 @@ export function SheetView({ space, doc, sheets, sheet, undo, onPick: _onPick, em
                 type="button"
                 className={`f2-slot fl-${sideOf(c.col + 1)}` + (hoverId === c.id || focusId === c.id ? ' is-shown' : '')}
                 style={{ left: colX[c.col] ?? 0, top: top(c), width: colW[c.col] ?? 100, height: layout.heights.get(c.id) ?? 30 }}
-                aria-label="Add an answer"
-                title="Add an answer to this argument"
+                aria-label="Add a cell beside this argument"
+                title="Add a cell beside this argument (use Link to draw a line to it)"
                 tabIndex={-1}
                 onMouseEnter={() => setHoverId(c.id)}
                 onMouseLeave={() => setHoverId((h) => (h === c.id ? null : h))}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  focusCell(createChild(doc, sheet.id, c.id, null, sheet.columns.length), 'start');
+                  focusCell(createChild(doc, sheet.id, c.id, null, sheet.columns.length, '', true), 'start');
                 }}
               />
             ))}

@@ -29,6 +29,8 @@ export function restoreFlow(target: Y.Doc, source: Y.Doc) {
         if (c.gap) cm.set('gap', c.gap);
         if (c.group) cm.set('group', c.group);
         if (c.mark) cm.set('mark', c.mark);
+        if (c.hl) cm.set('hl', c.hl);
+        if (c.loose) cm.set('loose', true);
         if (c.refs.length) cm.set('refs', c.refs.map((r) => `${r.kind}:${r.sheet}:${r.cell}`));
         cm.set('text', new Y.Text(c.text));
         yCells(m).set(c.id, cm);

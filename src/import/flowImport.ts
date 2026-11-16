@@ -49,7 +49,7 @@ function importExact(doc: Y.Doc, file: FlowFile): ImportReport {
   }
   // Cells first (new ids), then links between cells, which need every new id.
   for (const m of made) {
-    const items: NewCell[] = m.cells.map((c) => ({ key: c.id, parent: c.parent, col: c.col, order: c.order, text: String(c.text ?? ''), gap: c.gap, group: c.group, mark: c.mark }));
+    const items: NewCell[] = m.cells.map((c) => ({ key: c.id, parent: c.parent, col: c.col, order: c.order, text: String(c.text ?? ''), gap: c.gap, group: c.group, mark: c.mark, hl: c.hl ?? null, loose: !!c.loose }));
     m.ids = addCells(doc, m.id, items);
     cells += items.length;
   }
@@ -139,7 +139,8 @@ function importGrid(doc: Y.Doc, sheets: Sheet[]): ImportReport {
         const { text, mark } = splitMark(raw);
         const parent = col > 1 ? last.get(col - 1) ?? null : null;
         const key = `k${items.length}`;
-        items.push({ key, parent, col, order: order(parent), text, mark, gap: parent === null ? Math.min(blanks, 50) : 0 });
+        // (A cell sits beside the nearest cell above it in the column before; a grid has no links, so none are made.)
+        items.push({ key, parent, col, order: order(parent), text, mark, loose: parent !== null, gap: parent === null ? Math.min(blanks, 50) : 0 });
         if (parent === null) blanks = 0;
         last.set(col, key);
         for (const k of [...last.keys()]) if (k > col) last.delete(k);

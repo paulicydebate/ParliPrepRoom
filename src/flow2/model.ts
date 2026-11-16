@@ -18,8 +18,10 @@ export interface FlowCell {
   id: string;
   /** 1-based speech column on this sheet. */
   col: number;
-  /** The cell this one answers (in the column just before), or null for a root. */
+  /** The cell this one sits beside (in the column just before), or null for a root. */
   parent: string | null;
+  /** True when the cell only sits beside its parent: no link line. A link is made on purpose, with Link (owner's rule, 2026-11-16). */
+  loose: boolean;
   /** Position among roots (for a root) or among the cells answering the same parent. */
   order: number;
   /** Blank rows kept above this cell (roots only). */
@@ -28,6 +30,8 @@ export interface FlowCell {
   group: string | null;
   /** How the argument stands in the round: extended, dropped, answered, or key. */
   mark: FlowMark | null;
+  /** A highlight color on the whole cell, like a highlighter pen on a paper flow. */
+  hl: FlowHighlight | null;
   /** Cross-applications (a cell on another sheet) and extensions (an earlier cell on this sheet) this cell refers to. */
   refs: FlowRef[];
   text: string;
@@ -35,6 +39,9 @@ export interface FlowCell {
 
 export type FlowMark = 'extended' | 'dropped' | 'answered' | 'key';
 export const FLOW_MARKS: FlowMark[] = ['extended', 'dropped', 'answered', 'key'];
+export type FlowHighlight = 'yellow' | 'green' | 'blue' | 'pink' | 'orange';
+export const FLOW_HIGHLIGHTS: FlowHighlight[] = ['yellow', 'green', 'blue', 'pink', 'orange'];
+const asHighlight = (v: unknown): FlowHighlight | null => ((FLOW_HIGHLIGHTS as string[]).includes(String(v)) ? (v as FlowHighlight) : null);
 const asMark = (v: unknown): FlowMark | null => (FLOW_MARKS as string[]).includes(String(v)) ? (v as FlowMark) : null;
 
 /** `x`: cross-applied from another sheet's cell; `e`: extends an earlier cell of this sheet. */
@@ -93,6 +100,8 @@ function readCell(id: string, m: Y.Map<unknown>): FlowCell {
     gap: Math.max(0, Math.floor(Number(m.get('gap')) || 0)),
     group: typeof m.get('group') === 'string' ? (m.get('group') as string) : null,
     mark: asMark(m.get('mark')),
+    hl: asHighlight(m.get('hl')),
+    loose: m.get('loose') === true && typeof m.get('parent') === 'string',
     refs: parseRefs(m.get('refs')),
     text: (m.get('text') as Y.Text | undefined)?.toString() ?? '',
   };
@@ -229,13 +238,14 @@ function placeAfter(cells: Y.Map<Y.Map<unknown>>, siblings: FlowCell[], afterId:
   return orderAfter(sorted, afterId);
 }
 
-function make(cells: Y.Map<Y.Map<unknown>>, props: { col: number; parent: string | null; order: number; gap?: number; text?: string }): string {
+function make(cells: Y.Map<Y.Map<unknown>>, props: { col: number; parent: string | null; order: number; gap?: number; text?: string; loose?: boolean }): string {
   const id = newBlockId();
   const m = new Y.Map<unknown>();
   m.set('col', props.col);
   m.set('parent', props.parent);
   m.set('order', props.order);
   if (props.gap) m.set('gap', props.gap);
+  if (props.loose && props.parent) m.set('loose', true);
   m.set('text', new Y.Text(props.text ?? ''));
   cells.set(id, m);
   return id;
@@ -258,7 +268,7 @@ export function createRoot(doc: Y.Doc, sheetId: string, col: number, afterRootId
 }
 
 /** A new cell answering `parentId`, after its sibling `afterId` (or last). Null if there is no column after the parent's. */
-export function createChild(doc: Y.Doc, sheetId: string, parentId: string, afterId: string | null = null, columnCount = 6, text = ''): string | null {
+export function createChild(doc: Y.Doc, sheetId: string, parentId: string, afterId: string | null = null, columnCount = 6, text = '', loose = false): string | null {
   const cells = cellsOf(doc, sheetId);
   const parent = cells?.get(parentId);
   if (!cells || !parent) return null;
@@ -266,12 +276,12 @@ export function createChild(doc: Y.Doc, sheetId: string, parentId: string, after
   if (col > columnCount) return null;
   return local(doc, () => {
     const sibs = snapshot(cells).filter((c) => c.parent === parentId);
-    return make(cells, { col, parent: parentId, order: placeAfter(cells, sibs, afterId), text });
+    return make(cells, { col, parent: parentId, order: placeAfter(cells, sibs, afterId), text, loose });
   });
 }
 
 /** A new cell in the same column and under the same parent, right after `cellId`. */
-export function createSibling(doc: Y.Doc, sheetId: string, cellId: string): string | null {
+export function createSibling(doc: Y.Doc, sheetId: string, cellId: string, loose = false): string | null {
   const cells = cellsOf(doc, sheetId);
   const cell = cells?.get(cellId);
   if (!cells || !cell) return null;
@@ -280,7 +290,7 @@ export function createSibling(doc: Y.Doc, sheetId: string, cellId: string): stri
   return local(doc, () => {
     // Roots of every column share one order, so a new root goes right after this one whatever column the next is in.
     const sibs = snapshot(cells).filter((c) => c.parent === parent);
-    return make(cells, { col, parent, order: placeAfter(cells, sibs, cellId) });
+    return make(cells, { col, parent, order: placeAfter(cells, sibs, cellId), loose });
   });
 }
 
@@ -346,7 +356,7 @@ export function linkCells(doc: Y.Doc, sheetId: string, ids: string[], targetId: 
   const linked: string[] = [];
   const removed: string[] = [];
   local(doc, () => {
-    const sibs = all.filter((c) => c.parent === targetId && !ids.includes(c.id));
+    const sibs = all.filter((c) => c.parent === targetId && (!ids.includes(c.id) || c.parent === targetId));
     let last = sibs.sort((a, b) => a.order - b.order).at(-1)?.order ?? 0;
     for (const c of picked) {
       const hasChildText = all.some((k) => k.parent === c.id && k.text.trim() !== '');
@@ -356,31 +366,43 @@ export function linkCells(doc: Y.Doc, sheetId: string, ids: string[], targetId: 
         continue;
       }
       const m = cells.get(c.id)!;
+      // Already beside this argument (it was made there, unlinked): only the line is added, it keeps its place.
+      if (c.parent === targetId) {
+        m.delete('loose');
+        linked.push(c.id);
+        continue;
+      }
       last += 1;
       m.set('parent', targetId);
       m.set('order', last);
       m.delete('gap');
       m.delete('group');
+      m.delete('loose');
       linked.push(c.id);
     }
   });
   return { linked, removed };
 }
 
-/** Take a cell out of its link: it becomes a root right after the root it hung from. */
+/** Take a cell out of its link: the line goes, the cell stays where it is, beside the same argument. */
 export function unlinkCell(doc: Y.Doc, sheetId: string, cellId: string) {
   const cells = cellsOf(doc, sheetId);
   const m = cells?.get(cellId);
   if (!cells || !m || typeof m.get('parent') !== 'string') return;
+  local(doc, () => m.set('loose', true));
+}
+
+/** Highlight cells in a color (null clears it). */
+export function setHighlight(doc: Y.Doc, sheetId: string, cellIds: string[], color: FlowHighlight | null) {
+  const cells = cellsOf(doc, sheetId);
+  if (!cells) return;
   local(doc, () => {
-    const all = snapshot(cells);
-    const byId = new Map(all.map((c) => [c.id, c]));
-    let rootId = cellId;
-    for (let c: FlowCell | undefined = byId.get(cellId); c?.parent; c = byId.get(c.parent)) rootId = c.parent;
-    const roots = all.filter((c) => c.parent === null);
-    m.set('order', orderAfter(roots, rootId));
-    m.set('parent', null);
-    m.delete('group');
+    for (const id of cellIds) {
+      const m = cells.get(id);
+      if (!m) continue;
+      if (color) m.set('hl', color);
+      else m.delete('hl');
+    }
   });
 }
 
@@ -516,6 +538,8 @@ export interface NewCell {
   gap?: number;
   group?: string | null;
   mark?: FlowMark | null;
+  hl?: FlowHighlight | null;
+  loose?: boolean;
   refs?: string[];
 }
 
@@ -534,6 +558,8 @@ export function addCells(doc: Y.Doc, sheetId: string, items: NewCell[]): Map<str
       if (it.gap) m.set('gap', it.gap);
       if (it.group) m.set('group', it.group);
       if (it.mark) m.set('mark', it.mark);
+      if (it.hl) m.set('hl', it.hl);
+      if (it.loose && it.parent !== null) m.set('loose', true);
       if (it.refs?.length) m.set('refs', it.refs);
       m.set('text', new Y.Text(it.text));
       cells.set(ids.get(it.key)!, m);

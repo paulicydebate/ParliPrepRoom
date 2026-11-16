@@ -538,9 +538,7 @@
   background: color-mix(in srgb, var(--surface) 94%, var(--text));
   border: 1px solid var(--border);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
-  max-width: calc(100% - 200px);
-  overflow-x: auto;
-  scrollbar-width: none;
+  /* (Not scrollable: the hover tips and the color row open above it and must not be cut off.) */
 }
 .f2-dock-btn {
   flex: none;
@@ -554,10 +552,10 @@
   color: var(--text);
   cursor: pointer;
 }
-.f2-dock-btn:hover:not(:disabled) {
+.f2-dock-btn:hover:not([aria-disabled='true']) {
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
-.f2-dock-btn:disabled {
+.f2-dock-btn[aria-disabled='true'] {
   opacity: 0.35;
   cursor: default;
 }
@@ -781,4 +779,115 @@
   opacity: 0.28;
   border-radius: 2px;
   pointer-events: none;
+}
+
+/* Hover tips on the flow toolbar: the tool's name, its keys, and what it does. */
+.f2-dock-item {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.f2-dock-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #16181a;
+  color: #f2f2f2;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: none;
+}
+.f2-dock-item:hover > .f2-dock-tip,
+.f2-dock-btn:focus-visible + .f2-dock-tip {
+  display: flex;
+}
+.f2-dock-tip-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.f2-dock-tip kbd {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.f2-dock-tip-help {
+  color: #b9bdc1;
+  white-space: normal;
+}
+
+/* Highlight colors: the row of swatches above the toolbar, and the cell tint. */
+.f2-dock-colors {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  z-index: 21;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #16181a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.f2-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--hl);
+  color: #ddd;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.f2-swatch:hover,
+.f2-swatch.is-on {
+  border-color: #fff;
+}
+.f2-swatch.is-none {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.hl-yellow {
+  --hl: #f5d547;
+}
+.hl-green {
+  --hl: #4ade80;
+}
+.hl-blue {
+  --hl: #60a5fa;
+}
+.hl-pink {
+  --hl: #f472b6;
+}
+.hl-orange {
+  --hl: #fb923c;
+}
+.f2-dock-hl.is-on {
+  color: var(--hl);
+}
+.flow-wrap.f2 .f2-cell[class*='hl-'] {
+  /* (important: the highlight must show whatever state the cell is in: lit, picked, hovered) */
+  background: color-mix(in srgb, var(--hl) 34%, var(--sheet-background, var(--surface))) !important;
 }

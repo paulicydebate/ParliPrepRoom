@@ -97,7 +97,7 @@ export function buildFlow2Xlsx(sheets: FlowSheetData[]): Uint8Array {
       id: s.id,
       name: s.name,
       side: s.side,
-      cells: s.cells.map((c) => ({ id: c.id, col: c.col, parent: c.parent, order: c.order, gap: c.gap, group: c.group, mark: c.mark, refs: c.refs.map((r) => `${r.kind}:${r.sheet}:${r.cell}`), text: c.text })),
+      cells: s.cells.map((c) => ({ id: c.id, col: c.col, parent: c.parent, order: c.order, gap: c.gap, group: c.group, mark: c.mark, hl: c.hl, loose: c.loose, refs: c.refs.map((r) => `${r.kind}:${r.sheet}:${r.cell}`), text: c.text })),
     })),
   };
   files[FLOW_PART] = strToU8(JSON.stringify(exact));

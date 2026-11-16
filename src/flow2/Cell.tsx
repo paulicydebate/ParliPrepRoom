@@ -9,6 +9,7 @@ import {
   yCells,
   yText,
   type FlowCell,
+  type FlowHighlight,
   type FlowMark,
   type FlowRef,
 } from './model';
@@ -38,6 +39,7 @@ export function Cell({
   onBlur,
   onCaret,
   mark,
+  hl,
   refs,
   onRefClick,
   onRefRemove,
@@ -70,6 +72,7 @@ export function Cell({
   /** The caret moved to this character (shared with partners). */
   onCaret: (at: number, end: number) => void;
   mark: FlowMark | null;
+  hl: FlowHighlight | null;
   refs: (FlowRef & { text: string; missing: boolean })[];
   onRefClick: (r: FlowRef) => void;
   onRefRemove: (r: FlowRef) => void;
@@ -216,7 +219,7 @@ export function Cell({
   return (
     <div
       ref={wrap}
-      className={`f2-cell fl-${side}` + (lit ? ' is-lit' : '') + (picked ? ' is-picked' : '') + (inGroup ? ' in-group' : '') + (mark ? ` mark-${mark}` : '') + (hidden ? ' is-minimized' : '') + (peers.length ? ' has-peer' : '') + (linkingFrom ? ' is-linking' : '') + (linkable ? ' is-linkable' : '') + (measured ? '' : ' is-measuring')}
+      className={`f2-cell fl-${side}` + (lit ? ' is-lit' : '') + (picked ? ' is-picked' : '') + (inGroup ? ' in-group' : '') + (mark ? ` mark-${mark}` : '') + (hl ? ` hl-${hl}` : '') + (hidden ? ' is-minimized' : '') + (peers.length ? ' has-peer' : '') + (linkingFrom ? ' is-linking' : '') + (linkable ? ' is-linkable' : '') + (measured ? '' : ' is-measuring')}
       style={{ left: x, top: y, width: w, ...(peers.length ? ({ ['--peer' as string]: peers[0].color } as React.CSSProperties) : {}) }}
       onMouseDown={(e) => onMouseDown(e, cell)}
       onMouseEnter={() => onHover(true)}

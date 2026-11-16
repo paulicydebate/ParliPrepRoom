@@ -34,7 +34,7 @@ Each document is a **doc** (styled outline blocks, TipTap, `src/editor/`, `src/u
 ```sh
 npm install
 npm run dev                  # local-only app (no accounts) at http://localhost:5173
-npm test                     # Vitest, 219 tests
+npm test                     # Vitest, 220 tests
 npm run typecheck            # and: npx tsc --noEmit -p worker
 npm run build
 npx wrangler dev --port 8793 --var DEV_LOGIN:1   # app + server; /api/auth/dev?name=Ann signs a test user in
@@ -47,6 +47,7 @@ Before committing: `npm test` and `npm run build`. Before any deploy: also `npm 
 
 - Don't run `tsc -b` (it writes stray `.js` files that Vite picks up). Don't copy CardMirror code. Don't commit student prep, `.env` files or keys.
 - Flow data: `flow2.order` (sheet ids) and `flow2.sheets` (id to sheet map: name, side, x, y, `cells` map). A cell: col, parent (the cell it answers), order, gap (blank rows above a root), group, mark, refs (`x:` cross-apply, `e:` extend) and text (Y.Text). Two people editing at once can leave odd data; `readSheet` normalizes it and every view relies on that.
+- Links are never automatic (owner's rule, 2026-11-16): a cell's `parent` only says which argument it sits beside; `loose: true` means no line. Link clears it, Unlink sets it. A cell can also have a highlight color (`hl`).
 - Undo in a flow: each structural change is its own step; switching Round doc clears the history; undo and redo in a round are logged.
 - Server record of a flow: a new cell starts a new line, sheet names count as typed, marks, moves and links count as nothing. An insert that only puts back text deleted earlier in the round is marked `restored` and not flagged.
 - History cannot restore a round doc (owner's decision); turning Round doc off first is recorded.

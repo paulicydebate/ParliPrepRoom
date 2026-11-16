@@ -77,22 +77,33 @@ describe('flow2 model', () => {
     type(z, 'z'); // y stays empty
     const res = linkCells(doc, sheetId, [x, y, z], b);
     expect(res).toEqual({ linked: [x, z], removed: [y] });
-    expect(childrenOf(cells(), b).map((k) => k.id)).toEqual([x, z]);
+    expect(childrenOf(cells(), b).map((k) => k.id)).toEqual([z, x]); // z was already beside b and keeps its place
     expect(cells().some((c) => c.id === y)).toBe(false);
     // Not in the column right after the target:
     const r = linkCells(doc, sheetId, [a], b);
     expect('error' in r).toBe(true);
   });
 
-  it('unlinking turns a cell back into a root right after its old root', () => {
+  it('unlinking removes the line and leaves the cell where it is; linking draws it again', () => {
     const { doc, sheetId, type, cells } = setup();
     const a = createRoot(doc, sheetId, 1)!;
-    const b = createRoot(doc, sheetId, 1, a)!;
     const x = createChild(doc, sheetId, a)!;
     type(x, 'x');
     unlinkCell(doc, sheetId, x);
-    expect(rootsOf(cells()).map((r) => r.id)).toEqual([a, x, b]);
-    expect(cells().find((c) => c.id === x)!.parent).toBeNull();
+    expect(cells().find((c) => c.id === x)).toMatchObject({ parent: a, loose: true });
+    linkCells(doc, sheetId, [x], a);
+    expect(cells().find((c) => c.id === x)).toMatchObject({ parent: a, loose: false });
+  });
+
+  it('a cell made beside an argument can start without a link, and cells can be highlighted', () => {
+    const { doc, sheetId, cells } = setup();
+    const a = createRoot(doc, sheetId, 1)!;
+    const b = createChild(doc, sheetId, a, null, 6, '', true)!;
+    expect(cells().find((c) => c.id === b)).toMatchObject({ parent: a, loose: true, hl: null });
+    setHighlight(doc, sheetId, [a, b], 'green');
+    expect(cells().map((c) => c.hl)).toEqual(['green', 'green']);
+    setHighlight(doc, sheetId, [a], null);
+    expect(cells().find((c) => c.id === a)!.hl).toBeNull();
   });
 
   it('deleting a cell keeps what answered it, as roots in its place', () => {
@@ -122,7 +133,7 @@ describe('flow2 model', () => {
   });
 });
 
-const cell = (id: string, col: number, parent: string | null, order: number, gap = 0, group: string | null = null) => ({ id, col, parent, order, gap, group, mark: null, refs: [], text: id });
+const cell = (id: string, col: number, parent: string | null, order: number, gap = 0, group: string | null = null) => ({ id, col, parent, order, gap, group, mark: null, hl: null, loose: false, refs: [], text: id });
 
 describe('flow2 layout', () => {
   it('stacks roots with a small gap; each cell is as tall as its own text', () => {
@@ -418,7 +429,7 @@ describe('flow2 trackpad path (from Flowist)', () => {
   });
 });
 
-import { resetSheetPosition, setMark } from '../src/flow2/model';
+import { resetSheetPosition, setHighlight, setMark } from '../src/flow2/model';
 
 describe('flow2 marks and snap', () => {
   it('marks cells, toggles off, and carries the mark in readFlow', () => {

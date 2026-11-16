@@ -1,4 +1,4 @@
-import type { FlowMark } from '../flow2/model';
+import type { FlowHighlight, FlowMark } from '../flow2/model';
 
 // What an Excel file made by this app carries besides the grid: the flow itself, exactly (which cell answers which,
 // blank rows, groups, marks, links between cells), and a fingerprint of the grid's text. Reading the file back, the
@@ -14,6 +14,8 @@ export interface FlowFileCell {
   gap: number;
   group: string | null;
   mark: FlowMark | null;
+  hl?: FlowHighlight | null;
+  loose?: boolean;
   refs: string[];
   text: string;
 }
