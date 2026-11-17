@@ -1,5 +1,4 @@
-import { del, get, set } from 'idb-keyval';
-import { createStore } from './idb';
+import { createStore, del, get, set } from './idb';
 import * as Y from 'yjs';
 import { createSignal } from './emitter';
 
@@ -38,6 +37,24 @@ function sameBytes(a: Uint8Array, b: Uint8Array) {
   return true;
 }
 
+/** Every auto-save from the newest this-many is kept. */
+export const KEEP_RECENT_AUTOS = 40;
+/** Older than that, the last auto-save of each day is kept, for this many days. */
+export const KEEP_DAILY_DAYS = 60;
+
+/** Which auto-saves can go. Named versions are never dropped. */
+export function autosToDrop(list: VersionMeta[], now = Date.now()): string[] {
+  const autos = list.filter((v) => v.auto && !v.name).sort((a, b) => b.at - a.at);
+  const drop: string[] = [];
+  const daysKept = new Set<string>();
+  autos.slice(KEEP_RECENT_AUTOS).forEach((v) => {
+    const day = new Date(v.at).toDateString();
+    if (now - v.at > KEEP_DAILY_DAYS * 86_400_000 || daysKept.has(day)) drop.push(v.id);
+    else daysKept.add(day);
+  });
+  return drop;
+}
+
 /** Newest first. */
 export async function listVersions(docId: string): Promise<VersionMeta[]> {
   const list = ((await get(listKey(docId), store)) as VersionMeta[] | undefined) ?? [];
@@ -70,7 +87,11 @@ export function saveVersion(
       sv,
     };
     await set(dataKey(meta.id), Y.encodeStateAsUpdate(doc), store);
-    await set(listKey(docId), [...list, meta], store);
+    // Old auto-saves are thinned out so a small Chromebook's storage does not fill up (each one is a full copy).
+    const all = [...list, meta];
+    const drop = new Set(opts.auto ? autosToDrop(all) : []);
+    for (const id of drop) await del(dataKey(id), store);
+    await set(listKey(docId), all.filter((v) => !drop.has(v.id)), store);
     versionsChanged.emit();
     return meta;
   });

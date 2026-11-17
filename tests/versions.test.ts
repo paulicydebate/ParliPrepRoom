@@ -84,3 +84,18 @@ describe('sidebar order', () => {
     void b;
   });
 });
+
+import { autosToDrop, KEEP_RECENT_AUTOS, type VersionMeta } from '../src/store/versions';
+
+describe('thinning old auto-saves', () => {
+  const now = Date.UTC(2026, 10, 17, 12);
+  const v = (i: number, at: number, extra: Partial<VersionMeta> = {}): VersionMeta => ({ id: `v${i}`, docId: 'd', at, name: null, auto: true, sv: new Uint8Array(), ...extra });
+  it('keeps the recent ones, one a day before that, nothing very old, and every named version', () => {
+    const list: VersionMeta[] = [];
+    for (let i = 0; i < KEEP_RECENT_AUTOS; i++) list.push(v(i, now - i * 120_000)); // the last 80 minutes
+    list.push(v(100, now - 3 * 86_400_000), v(101, now - 3 * 86_400_000 - 600_000), v(102, now - 3 * 86_400_000 - 1_200_000)); // three on one earlier day
+    list.push(v(200, now - 200 * 86_400_000)); // months ago
+    list.push(v(300, now - 200 * 86_400_000, { name: 'Before the tournament', auto: false }));
+    expect(autosToDrop(list, now).sort()).toEqual(['v101', 'v102', 'v200']);
+  });
+});
