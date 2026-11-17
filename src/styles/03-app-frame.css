@@ -28,3 +28,23 @@
   position: relative;
   overflow: hidden;
 }
+
+/* Notices under the top bar (storage blocked, a new version is ready). */
+.notices {
+  flex: none;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 14px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-bottom: 1px solid var(--border);
+}
+.notice.is-warn {
+  display: block;
+  text-align: center;
+  background: color-mix(in srgb, #d97706 18%, var(--surface));
+}

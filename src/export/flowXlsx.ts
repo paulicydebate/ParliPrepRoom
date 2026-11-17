@@ -1,7 +1,7 @@
 import { strToU8 } from 'fflate';
 import { childrenMap, type FlowCell, type FlowMark, type FlowSheetData } from '../flow2/model';
 import { SPEECH_INFO } from '../model/speeches';
-import { colName, esc, packWorkbook, richCell, S, sheetName } from './xlsx';
+import { colName, esc, HL_STYLE, packWorkbook, richCell, S, sheetName } from './xlsx';
 import { fingerprint, FLOW_PART, type FlowFile } from '../import/flowFile';
 
 // A flow (the cell-based one) as an Excel file: one worksheet per sheet, one column per speech. An argument
@@ -73,7 +73,7 @@ export function buildFlow2Xlsx(sheets: FlowSheetData[]): Uint8Array {
           .map((ci) => {
             const c = line.get(ci)!;
             const sp = sheet.columns[ci];
-            return richCell(`${colName(ci)}${r + 2}`, SPEECH_INFO[sp].side === 'gov' ? S.bodyGov : S.bodyOpp, [{ runs: [{ text: cellValue(c) }], claim: false }]);
+            return richCell(`${colName(ci)}${r + 2}`, c.hl ? HL_STYLE[c.hl] : SPEECH_INFO[sp].side === 'gov' ? S.bodyGov : S.bodyOpp, [{ runs: [{ text: cellValue(c) }], claim: false }]);
           })
           .join('')}</row>`,
       );

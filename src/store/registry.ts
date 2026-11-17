@@ -1,4 +1,5 @@
 import { IndexeddbPersistence } from 'y-indexeddb';
+import { storageBlocked, storageReady } from './idb';
 import type { WebsocketProvider } from 'y-websocket';
 import * as Y from 'yjs';
 import { loadAccount, syncing } from './account';
@@ -13,7 +14,8 @@ const AUTO_VERSION_MS = 2 * 60 * 1000;
 
 interface Entry {
   doc: Y.Doc;
-  persistence: IndexeddbPersistence;
+  /** The copy kept on this device (null when the browser blocks storage). */
+  persistence: IndexeddbPersistence | null;
   /** Live connection to the server, when the app is served by it. */
   provider: WebsocketProvider | null;
   ready: Promise<void>;
@@ -35,14 +37,28 @@ async function autoVersion(docId: string, entry: Entry) {
   await saveVersion(docId, entry.doc, { auto: true });
 }
 
+/** Close the device copy; a browser that blocks storage must not make closing a doc fail or hang. */
+function quietly(p: IndexeddbPersistence | null): Promise<unknown> {
+  if (!p || storageBlocked()) return Promise.resolve();
+  return p.destroy().catch(() => {});
+}
+
 export function acquireDoc(docId: string): { doc: Y.Doc; ready: Promise<void>; provider: () => WebsocketProvider | null } {
   let entry = open.get(docId);
   if (!entry) {
     const doc = new Y.Doc();
-    const persistence = new IndexeddbPersistence(ydbName(docId), doc);
+    let persistence: IndexeddbPersistence | null = null;
+    try {
+      persistence = new IndexeddbPersistence(ydbName(docId), doc);
+    } catch {
+      persistence = null; // the browser refuses storage: the doc lives in memory (and on the server)
+    }
+    const local = persistence;
     // Ready once the local copy is loaded and, if the server is there, the
     // connection is set up (the editor needs it for live cursors).
-    const ready = persistence.whenSynced.then(async () => {
+    const ready = storageReady
+      .then((ok) => (ok && local ? local.whenSynced : undefined))
+      .then(async () => {
       await loadAccount();
       if (syncing() && (await ensureOnServer(docId)) && !doc.isDestroyed) created.provider = connect(docId, doc);
     });
@@ -57,7 +73,7 @@ export function acquireDoc(docId: string): { doc: Y.Doc; ready: Promise<void>; p
       closeTimer: null,
     };
     doc.on('update', (_u: Uint8Array, origin: unknown) => {
-      if (origin !== persistence) created.dirty = true;
+      if (origin !== local) created.dirty = true;
     });
     // A baseline version each session (skipped if nothing changed since the last one).
     void ready.then(() => saveVersion(docId, doc, { auto: true }));
@@ -85,7 +101,7 @@ export function releaseDoc(docId: string) {
     clearInterval(entry.timer);
     await autoVersion(docId, entry);
     entry.provider?.destroy();
-    await entry.persistence.destroy();
+    await quietly(entry.persistence);
     entry.doc.destroy();
   }, 1500);
 }
@@ -101,12 +117,16 @@ export async function destroyDocData(docId: string) {
     open.delete(docId);
     clearInterval(entry.timer);
     entry.provider?.destroy();
-    await entry.persistence.destroy();
+    await quietly(entry.persistence);
     entry.doc.destroy();
   }
   await new Promise<void>((resolve) => {
-    const req = indexedDB.deleteDatabase(ydbName(docId));
-    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    try {
+      const req = indexedDB.deleteDatabase(ydbName(docId));
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
   });
 }
 
@@ -116,7 +136,7 @@ export function closeAllDocs() {
     clearInterval(entry.timer);
     if (entry.closeTimer) clearTimeout(entry.closeTimer);
     entry.provider?.destroy();
-    void entry.persistence.destroy();
+    void quietly(entry.persistence);
     entry.doc.destroy();
   }
   open.clear();

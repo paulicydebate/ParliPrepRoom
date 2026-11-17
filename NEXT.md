@@ -14,7 +14,7 @@ The open work, in order, and the rules that come with it. Updated 2026-11-13. Th
 1. **Speech tags in docs: removed.** The doc toolbar's speech menu, the speech labels in docs and in their Word export, and `src/model/flow.ts` are gone. Old docs keep their `speech`, `answers` and `newRow` attributes in the schema so they still open; nothing uses them.
 2. **Word export of a flow: added** (`src/export/flowDocx.ts`, download menu on a flow: a landscape table per sheet, same rows as Excel).
 3. **No restoring a round doc from History:** both Restore buttons are off while Round doc is on (`ROUND_NO_RESTORE` in `src/editor/roundGuard.ts`). Turning Round doc off first is still possible and is recorded and flagged.
-4. **Deploy to the live site:** asked for; not done yet. The session's permission check stopped the production deploy on 2026-11-13, so the owner needs to allow it (or run the deploy command in HANDOFF.md). The preview has this build (`9843b85`).
+4. **Deploy to the live site:** done 2026-11-17 (build `7f68578`). Earlier note: The session's permission check stopped the production deploy on 2026-11-13, so the owner needs to allow it (or run the deploy command in HANDOFF.md). The preview has this build (`9843b85`).
 
 ## Open work
 
@@ -22,7 +22,13 @@ The open work, in order, and the rules that come with it. Updated 2026-11-13. Th
 
 1. **Serve the built files as Workers static assets** instead of embedding them in the Worker. The Worker bundle is 2.24 MB (1 MB compressed), fine under the Paid plan's limit, and the font decode was made several times faster on 2026-11-13, but it still runs on each cold start. Blocked in the cloud sessions: asset uploads fail through the credential proxy (CHANGELOG.md, "Live at"). Needs a deploy from the owner's computer or CI, and `run_worker_first` for `/api/*`, `/check/*`, `/guide` and `/admin` so the server routes still work.
 2. **Everything still open in BUGS.md and EFFICIENCY.md**, in the order those files give.
-3. **An end-to-end test for New round** (the dialog, the resolution on the flow and in Round info, the partner invitation). Checked by hand on 2026-11-13; add it to `tests/e2e/`.
+3. ~~An end-to-end test for New round~~ done 2026-11-17 (`tests/e2e/newround.mjs`, run by `npm run e2e`).
+
+### 1b. From BUGS.md, in the order worth doing (2026-11-17)
+
+- **#8 The record can be fooled** by a typing macro, small scripted inserts, or text typed offline (catch-up is shown but not counted as a flag). Needs the owner's view on how strict to be: flag sustained very fast typing, flag large catch-up, and say plainly in the guide what the record does and does not prove.
+- **#13 The timer follows whichever round doc is focused.** With a prep doc and a flow both open in a round, pick one home for the timer.
+- **#9 (rest)** clear the device copy of docs the server no longer lists. **#10** start offline. **#11** invite links never expire and there is no Leave team. **#12** students can edit coach briefs (owner decision). **#14, #15, #17** as the pilot shows.
 
 ### 2. Polish, when there is time
 

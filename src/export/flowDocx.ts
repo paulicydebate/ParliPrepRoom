@@ -2,6 +2,7 @@ import { AlignmentType, BorderStyle, Document, HeadingLevel, PageOrientation, Pa
 import type { FlowCell, FlowSheetData } from '../flow2/model';
 import { SPEECH_INFO } from '../model/speeches';
 import { cellValue, flowRows } from './flowXlsx';
+import { HL_FILL } from './xlsx';
 
 // A flow as a Word document: one landscape page section per sheet, with a table that has a column per speech. An
 // argument sits in the row where it starts and what answers it sits to its right, the same rows as the Excel export.
@@ -50,7 +51,7 @@ function sheetSection(sheet: FlowSheetData) {
           const c = line.get(i);
           return new TableCell({
             width: { size: width, type: WidthType.PERCENTAGE },
-            shading: c ? { type: ShadingType.CLEAR, color: 'auto', fill: colors[i].body } : undefined,
+            shading: c ? { type: ShadingType.CLEAR, color: 'auto', fill: c.hl ? HL_FILL[c.hl] : colors[i].body } : undefined,
             borders: BORDERS,
             children: c ? lines(cellValue(c), 18, !c.parent, colors[i].text) : [new Paragraph('')],
           });

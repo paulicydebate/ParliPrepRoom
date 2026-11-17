@@ -16,6 +16,7 @@ import { NewRoundDialog } from './Rounds';
 import { Timer } from './Timer';
 import { useYDoc } from './useYDoc';
 import { useLibrary } from './useLibrary';
+import { Notices } from './Notices';
 import { setLibraryView, usePinColumnsOpen } from '../store/flowPins';
 import type { Editor } from '@tiptap/react';
 import { setRoundMode, useRoundMode } from '../store/roundMode';
@@ -682,6 +683,7 @@ export function App() {
           <IconSettings />
         </button>
       </header>
+      <Notices hasServer={acct.server} signedIn={!!acct.user} />
 
       <InviteBanner
         onOpen={(list) => {

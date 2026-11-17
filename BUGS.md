@@ -47,7 +47,9 @@ The Workers **Free plan will break the app at real prep volume**, in ways that l
 
 ## Medium priority
 
-### 7. Blank screen if the browser blocks local storage — Confirmed
+### 7. Blank screen if the browser blocks local storage — Confirmed — FIXED 2026-11-17
+**Fixed:** `src/store/idb.ts` probes storage once; when it is blocked the app keeps its data in memory for the visit, docs still sync with the server, and a bar under the top bar says what to change (`src/ui/Notices.tsx`). Checked in a browser with IndexedDB denied.
+
 With IndexedDB blocked (some private or locked-down browser profiles), the app shows only the top bar: no docs, no panes, no message. Fix: catch the failure in `listDocs` / `acquireDoc`, run in memory with a visible banner, and say what to change. Small.
 
 ### 8. The typing record can be fooled in several ways, and the README/guide wording should say so — Code
@@ -58,7 +60,9 @@ Hard flags exist only for obvious pastes (over 40 characters in one edit), block
 - Offline paste-block events are reported by the client, so a modified client can omit them.
 Ideas: flag sustained rates over about 12 characters per second, flag text with almost no backspacing, and count large catch-up as a flag. Be honest in the guide that it proves what happened inside the app, not who or what was pressing the keys.
 
-### 9. Browser storage grows without limit — Code
+### 9. Browser storage grows without limit — Code — PARTLY FIXED 2026-11-17
+**Fixed:** old auto-saves are thinned (`autosToDrop` in `src/store/versions.ts`: the newest 40 kept, then one a day for 60 days; named versions always kept). **Still open:** clearing the device copy of docs the server no longer lists.
+
 Every 2 minutes of editing saves a full copy of the document into IndexedDB (`src/store/registry.ts`, `src/store/versions.ts`); old ones are never pruned. Each doc also keeps its own database even after it is deleted by someone else. On a small Chromebook this eventually hits the storage quota and writes fail. Fix: keep the last N auto-saves, thin out old ones, and clear data for docs the server no longer lists.
 
 ### 10. No offline start, and starting offline silently becomes "local only" — Code
@@ -79,7 +83,9 @@ Minor, but relevant to shared computers (see item 1).
 ### 15. One database object handles every API call — Code
 `Directory` is a single Durable Object, so all sign-ins, doc lists and checks go through one place. Fine for one school; a ceiling of roughly hundreds of requests per second and a single point of failure if many teams join.
 
-### 16. Old pages keep running after a deploy — Code
+### 16. Old pages keep running after a deploy — Code — FIXED 2026-11-17
+**Fixed:** an open tab asks `/api/health` for the live build when you come back to it (and every 30 minutes) and shows "A new version is ready: Reload / Later" (`src/ui/Notices.tsx`). It never reloads by itself.
+
 `index.html` is `no-cache` but an already-open tab keeps its old code until reloaded; API changes have been additive so far. Keep that rule, or add a "new version available, reload" notice.
 
 ### 17. Safari storage clearing — Estimate

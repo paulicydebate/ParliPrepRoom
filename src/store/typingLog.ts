@@ -1,5 +1,4 @@
-import { get, set } from 'idb-keyval';
-import { createStore } from './idb';
+import { createStore, get, set } from './idb';
 import { getProfile } from '../settings/profile';
 import { createSignal } from './emitter';
 

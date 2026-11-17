@@ -38,9 +38,13 @@ const setDeviceOwner = (id: string) => {
 
 const deleteDb = (name: string) =>
   new Promise<void>((resolve) => {
-    const req = indexedDB.deleteDatabase(name);
-    // A blocked delete (a connection from this page is still open) finishes as soon as the page reloads.
-    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    try {
+      const req = indexedDB.deleteDatabase(name);
+      // A blocked delete (a connection from this page is still open) finishes as soon as the page reloads.
+      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+    } catch {
+      resolve(); // the browser blocks storage: there is nothing to delete
+    }
   });
 
 /** Delete everything private stored on this device (not appearance or other preferences). */

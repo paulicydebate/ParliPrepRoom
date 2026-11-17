@@ -10,7 +10,7 @@ Each document is a **doc** (styled outline blocks, TipTap, `src/editor/`, `src/u
 
 ## Where things are
 
-- **Live site:** https://parlipreproom.paulicydebate.workers.dev. Deployed 2026-11-13 from branch `flowist-flow-view` at `687c1c5` (Cloudflare version `4804adff`), with the owner's "deploy". Old (pre-flow2) flows open blank there; the owner chose that (alpha to beta).
+- **Live site:** https://parlipreproom.paulicydebate.workers.dev. Deployed 2026-11-17 from branch `flowist-flow-view` at `7f68578` (Cloudflare version `38b395b1`), with the owner's "deploy". Old (pre-flow2) flows open blank there; the owner chose that (alpha to beta). Open tabs are told when a newer build is live.
 - **Preview:** https://parlipreproom-preview.paulicydebate.workers.dev (its own empty data, no Google sign-in). Redeploy freely: `npx wrangler deploy --name parlipreproom-preview`. `/api/health` on either shows the deployed `build` (a commit, `-dirty` if built from uncommitted changes).
 - **Branches:** the work is on `flowist-flow-view`, PR #1, ready for the owner to merge. `main` is behind (it still has the old flow). **Never merge; never deploy to the live site without the owner saying "deploy".** Until PR #1 is merged, do not deploy the live site from `main`: it would bring the old flow back.
 - **Deploying (cloud sessions):** `CLOUDFLARE_API_TOKEN=injected-by-proxy CLOUDFLARE_ACCOUNT_ID=cc1fffd57d89d16d2e28ed38e9a58cc1 npx wrangler deploy` (add `--name parlipreproom-preview` for the preview). The built app is embedded into the Worker by `scripts/embed-assets.mjs` (Workers static assets cannot be uploaded through the sandbox's credential proxy). Deploy from a clean checkout.
@@ -34,11 +34,11 @@ Each document is a **doc** (styled outline blocks, TipTap, `src/editor/`, `src/u
 ```sh
 npm install
 npm run dev                  # local-only app (no accounts) at http://localhost:5173
-npm test                     # Vitest, 220 tests
+npm test                     # Vitest, 222 tests
 npm run typecheck            # and: npx tsc --noEmit -p worker
 npm run build
 npx wrangler dev --port 8793 --var DEV_LOGIN:1   # app + server; /api/auth/dev?name=Ann signs a test user in
-npm run e2e                  # two people in a round flow, against the wrangler dev server (needs Playwright)
+npm run e2e                  # two people in a round flow, and New round, against the wrangler dev server (needs Playwright)
 ```
 
 Before committing: `npm test` and `npm run build`. Before any deploy: also `npm run e2e`. Update this file and NEXT.md in the same commit as a change.

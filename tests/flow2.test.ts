@@ -755,3 +755,16 @@ describe('Word export of a flow', () => {
     expect(row).toContain('No link');
   });
 });
+
+describe('highlights in downloads', () => {
+  it('a highlighted cell keeps its color in Excel and Word', async () => {
+    const { doc, sheetId, type } = setup();
+    const a = createRoot(doc, sheetId, 1)!;
+    type(a, 'important');
+    setHighlight(doc, sheetId, [a], 'green');
+    const sheet = strFromU8(unzipSync(buildFlow2Xlsx(readFlow(doc)))['xl/worksheets/sheet1.xml']);
+    expect(sheet).toMatch(/r="A2" s="7"/);
+    const blob = await buildFlowDocx(readFlow(doc), 't');
+    expect(strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))['word/document.xml'])).toContain('B9F3CF');
+  });
+});

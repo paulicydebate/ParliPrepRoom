@@ -16,23 +16,36 @@ export function colName(i: number) {
 
 // Style ids in styles.xml below.
 export const S = { headGov: 1, headOpp: 2, bodyGov: 3, bodyOpp: 4, section: 5 };
+/** Cell styles for a highlighted flow cell, and the same colors for the Word export (paler than on screen, for print). */
+export const HL_STYLE = { yellow: 6, green: 7, blue: 8, pink: 9, orange: 10 } as const;
+export const HL_FILL = {'yellow': 'FFF2A8', 'green': 'B9F3CF', 'blue': 'BFD9FD', 'pink': 'FBC6E0', 'orange': 'FDD0A2'} as const;
 
 export const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>
-<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fills count="11"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFD6E4FA"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFADFD2"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF3F7FE"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFFEF5F1"/></patternFill></fill></fills>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFEF5F1"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFF2A8"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFB9F3CF"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFBFD9FD"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFBC6E0"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFDD0A2"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D0D0"/></left><right style="thin"><color rgb="FFD0D0D0"/></right><top style="thin"><color rgb="FFD0D0D0"/></top><bottom style="thin"><color rgb="FFD0D0D0"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" xfId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf numFmtId="0" xfId="0" fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf numFmtId="0" xfId="0" fontId="0" fillId="4" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 <xf numFmtId="0" xfId="0" fontId="0" fillId="5" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" xfId="0" fontId="2" fillId="0" borderId="0" applyFont="1"/></cellXfs>
+<xf numFmtId="0" xfId="0" fontId="2" fillId="0" borderId="0" applyFont="1"/>
+<xf numFmtId="0" xfId="0" fontId="0" fillId="6" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" xfId="0" fontId="0" fillId="7" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" xfId="0" fontId="0" fillId="8" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" xfId="0" fontId="0" fillId="9" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" xfId="0" fontId="0" fillId="10" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
